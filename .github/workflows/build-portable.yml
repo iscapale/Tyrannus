@@ -49,6 +49,21 @@ jobs:
         with:
           python-version: "3.11"
 
+      # Las imágenes de "ubuntu-latest" van cambiando con el tiempo y no
+      # siempre traen Python 3.11 preinstalado (se vio: un run lo tenía y
+      # el siguiente ya no). En vez de confiar en lo que venga de fábrica,
+      # lo instalamos nosotros mismos si falta, así este paso no se rompe
+      # de nuevo cuando GitHub actualice la imagen otra vez.
+      - name: Asegurar Python 3.11 instalado (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v python3.11 >/dev/null 2>&1; then
+            echo "python3.11 no está, instalando desde deadsnakes..."
+            sudo add-apt-repository -y ppa:deadsnakes/ppa
+            sudo apt-get update
+            sudo apt-get install -y python3.11 python3.11-venv
+          fi
+
       # El Python por defecto ("python3") en Linux/macOS puede ser
       # demasiado nuevo (se vio con Python 3.14 en ubuntu-latest) para
       # el wheel de PyQt5-Qt5, lo que hace que Qt no encuentre sus
