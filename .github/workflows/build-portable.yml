@@ -51,6 +51,22 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
+      - name: Generar qt.conf (el wheel de PyQt5-Qt5 en Linux/macOS no trae uno, y sin él Qt usa una ruta de fábrica que no existe en este runner)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          python - << 'PYEOF'
+          import os, sys, PyQt5
+          qt5_dir = os.path.join(os.path.dirname(PyQt5.__file__), "Qt5")
+          exe_dir = os.path.dirname(os.path.realpath(sys.executable))
+          qtconf_path = os.path.join(exe_dir, "qt.conf")
+          with open(qtconf_path, "w") as f:
+              f.write("[Paths]\nPrefix = %s\n" % qt5_dir.replace("\\", "/"))
+          print("qt.conf escrito en:", qtconf_path)
+          print("Prefix apunta a:", qt5_dir)
+          print("¿Existe la carpeta plugins real?", os.path.isdir(os.path.join(qt5_dir, "plugins")))
+          PYEOF
+
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
 
