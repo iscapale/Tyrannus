@@ -21,7 +21,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # Se fija ubuntu-22.04 en vez de ubuntu-latest a proposito: el
+          # binario queda enlazado contra la glibc de la version de Ubuntu
+          # que lo compila, y un sistema mas VIEJO no puede correr un
+          # binario pensado para una glibc mas NUEVA (al reves si funciona).
+          # ubuntu-latest va cambiando con el tiempo (hoy apunta a 24.04,
+          # con glibc 2.39), lo que rompio la compatibilidad con sistemas
+          # como el de Isaac. 22.04 trae glibc 2.35, compatible con muchos
+          # mas sistemas Linux, viejos y nuevos por igual.
+          - os: ubuntu-22.04
             artifact_name: Tyrannus-linux
           - os: windows-latest
             artifact_name: Tyrannus-windows
