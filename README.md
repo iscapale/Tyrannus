@@ -759,6 +759,24 @@ codeditor/
   hace falta (la lista está al principio del archivo).
 
 
+## Descargar la versión portable
+
+No hace falta instalar nada para probar Tyrannus: en la pestaña
+[**Releases**](https://github.com/iscapale/Tyrannus/releases) de este
+repositorio (o directo en
+https://github.com/iscapale/Tyrannus/releases/tag/v1.0.0) hay un `.zip`
+ya compilado para cada sistema operativo, bajo "Assets":
+
+- **`Tyrannus-windows.zip`**: descomprimir y ejecutar `Tyrannus.exe` con
+  doble clic.
+- **`Tyrannus-linux.zip`**: descomprimir y correr `run.sh` (si hace
+  falta, dale permisos de ejecución primero con `chmod +x run.sh`).
+- **`Tyrannus-macos.zip`**: descomprimir y correr `run_macos.sh`, o abrir
+  directamente `Tyrannus.app` si está dentro de la carpeta descomprimida.
+
+Son versiones portables y autocontenidas: no requieren tener Python ni
+ninguna dependencia instalada aparte.
+
 ## Advertencias al abrir el ejecutable portable
 
 Los builds de `Tyrannus-windows` y `Tyrannus-macos` generados por GitHub
