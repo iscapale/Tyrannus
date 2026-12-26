@@ -46,17 +46,22 @@ jobs:
         with:
           python-version: "3.11"
 
-      # El Python que instala actions/setup-python en Linux/macOS hace que
-      # Qt no encuentre sus propios plugins al compilar con PyInstaller
-      # (bug verificado: con ESTE mismo PyQt5+PyInstaller, pero usando el
-      # Python de sistema en vez del de actions/setup-python, compila bien).
-      # Por eso en estos dos SO armamos un venv con el Python que el
-      # runner ya trae instalado de fábrica.
-      - name: Crear venv con el Python del sistema (Linux/macOS)
+      # El Python por defecto ("python3") en Linux/macOS puede ser
+      # demasiado nuevo (se vio con Python 3.14 en ubuntu-latest) para
+      # el wheel de PyQt5-Qt5, lo que hace que Qt no encuentre sus
+      # propios plugins al compilar con PyInstaller. Pedimos 3.11
+      # explícitamente, que es la versión ya verificada que funciona.
+      - name: Crear venv con Python 3.11 (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          python3 -m venv .venv
+          if command -v python3.11 >/dev/null 2>&1; then
+            PY=python3.11
+          else
+            PY=python3
+          fi
+          echo "Usando intérprete: $PY ($($PY --version))"
+          "$PY" -m venv .venv
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Instalar dependencias de Python
