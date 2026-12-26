@@ -88,6 +88,22 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
+      # PyInstaller 6.22.3 calcula mal la ruta de los plugins de Qt5 con
+      # esta combinación de Python de deadsnakes + PyQt5 en Linux (espera
+      # encontrarlos en "/usr/bin/plugins", que no tiene nada que ver con
+      # donde pip los instaló de verdad). En vez de pelear con la heurística
+      # interna de PyInstaller, calculamos la ruta real con la propia Qt y
+      # creamos un enlace simbólico exactamente donde PyInstaller la busca.
+      - name: Enlazar los plugins reales de Qt5 donde PyInstaller los espera (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          REAL_PLUGINS_DIR=$(python -c "from PyQt5.QtCore import QLibraryInfo; print(QLibraryInfo.location(QLibraryInfo.PluginsPath))")
+          echo "Plugins reales de Qt5: $REAL_PLUGINS_DIR"
+          sudo mkdir -p /usr/bin
+          sudo ln -sfn "$REAL_PLUGINS_DIR" /usr/bin/plugins
+          ls -la /usr/bin/plugins
+
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
 
