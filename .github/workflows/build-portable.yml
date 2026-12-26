@@ -134,6 +134,20 @@ jobs:
           sudo ln -sfn "$TYRANNUS_QT5_PLUGINS_DIR" /usr/bin/plugins
           ls -la /usr/bin/plugins
 
+      # Confirmado en CI: en macOS, el hook de Qt de PyInstaller tambien
+      # ignora QT_CONF_PATH y cae en la misma ruta hardcodeada de siempre
+      # (la carpeta Resources/Python.app/Contents de la instalacion de
+      # python.org). Igual que en Linux, en vez de pelear con la
+      # deteccion de Qt, creamos ese symlink exacto.
+      - name: Enlazar el plugins fallback de Qt5 en macOS (ruta hardcodeada)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          FALLBACK_DIR="/Library/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents"
+          sudo mkdir -p "$FALLBACK_DIR"
+          sudo ln -sfn "$TYRANNUS_QT5_PLUGINS_DIR" "$FALLBACK_DIR/plugins"
+          ls -la "$FALLBACK_DIR/plugins"
+
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
 
