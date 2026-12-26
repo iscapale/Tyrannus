@@ -88,21 +88,28 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
-      # PyInstaller 6.22.3 calcula mal la ruta de los plugins de Qt5 con
-      # esta combinación de Python de deadsnakes + PyQt5 en Linux (espera
-      # encontrarlos en "/usr/bin/plugins", que no tiene nada que ver con
-      # donde pip los instaló de verdad). En vez de pelear con la heurística
-      # interna de PyInstaller, calculamos la ruta real con la propia Qt y
-      # creamos un enlace simbólico exactamente donde PyInstaller la busca.
-      - name: Enlazar los plugins reales de Qt5 donde PyInstaller los espera (Linux)
-        if: runner.os == 'Linux'
+      # Descubrimos que Qt no tiene bien configurado dónde están sus
+      # propios plugins instalados: ni QLibraryInfo (la forma "oficial" de
+      # preguntarle a Qt) devuelve la ruta real, así que PyInstaller
+      # tampoco la encuentra, en Linux, Windows y macOS por igual. En vez
+      # de confiar en Qt, ubicamos la carpeta real directamente en el
+      # disco (donde pip la dejó, dentro del propio paquete PyQt5) y se la
+      # indicamos a Qt explícitamente con un archivo qt.conf, que es el
+      # mecanismo estándar de Qt para esto. Corre en los 3 sistemas.
+      - name: Generar qt.conf con la ruta real de los plugins de Qt5
         shell: bash
         run: |
-          REAL_PLUGINS_DIR=$(python -c "from PyQt5.QtCore import QLibraryInfo; print(QLibraryInfo.location(QLibraryInfo.PluginsPath))")
-          echo "Plugins reales de Qt5: $REAL_PLUGINS_DIR"
-          sudo mkdir -p /usr/bin
-          sudo ln -sfn "$REAL_PLUGINS_DIR" /usr/bin/plugins
-          ls -la /usr/bin/plugins
+          python -c "
+import os, sys, PyQt5
+plugins_dir = os.path.join(os.path.dirname(PyQt5.__file__), 'Qt5', 'plugins')
+print('Plugins reales de Qt5:', plugins_dir)
+assert os.path.isdir(plugins_dir), f'No existe: {plugins_dir}'
+qt_conf = os.path.join(os.path.dirname(sys.executable), 'qt.conf')
+with open(qt_conf, 'w') as f:
+    f.write('[Paths]\nPlugins = ' + plugins_dir.replace(os.sep, '/') + '\n')
+print('qt.conf escrito en:', qt_conf)
+print(open(qt_conf).read())
+"
 
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
