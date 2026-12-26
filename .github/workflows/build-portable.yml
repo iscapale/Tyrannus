@@ -12,6 +12,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
@@ -103,3 +106,27 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: dist/Tyrannus
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar los 3 builds ya compilados
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Comprimir cada build en su propio .zip
+        run: |
+          cd artifacts
+          for carpeta in */; do
+            nombre="${carpeta%/}"
+            (cd "$nombre" && zip -r "../${nombre}.zip" .)
+          done
+
+      - name: Publicar Release de GitHub con los 3 .zip adjuntos
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true
