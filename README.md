@@ -598,11 +598,10 @@ Esto crea:
 - Si existe `~/Desktop`, también un ícono ahí (puede pedirte "Permitir lanzar"
   la primera vez, clic derecho sobre el ícono).
 
-Si ya tenías instalado el lanzador de cuando el programa se llamaba
-"CodEditor" o "Kovalen", este mismo script quita esos accesos viejos
-(`codeditor`, `kovalen`) para que no queden duplicados. Tus preferencias
-guardadas (tema, sesión, claves de IA) se trasladan solas la primera vez
-que abras Tyrannus — no hace falta volver a configurarlas.
+Si ya tenías instalado el lanzador de una versión anterior de Tyrannus,
+este mismo script quita esos accesos viejos para que no queden duplicados.
+Tus preferencias guardadas (tema, sesión, claves de IA) se trasladan solas
+la primera vez que abras Tyrannus — no hace falta volver a configurarlas.
 
 Después de eso, para abrir el editor solo necesitas escribir:
 ```bash
