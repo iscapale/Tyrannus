@@ -463,7 +463,7 @@ Editor de código propio, estilo Sublime Text, hecho en Python + PyQt5.
   queda anclado a la línea guardada. Renombrar el archivo desde el editor
   migra sus comentarios a la ruta nueva automáticamente.
 
-## Instalación (en tu Kali Linux)
+## Instalación (en tu Linux: Debian, Ubuntu, Kali, Mint, etc.)
 
 ```bash
 # 1. Copia la carpeta "codeditor" (este proyecto) a tu VM, por ejemplo a ~/codeditor
