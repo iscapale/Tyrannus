@@ -96,20 +96,15 @@ jobs:
       # disco (donde pip la dejó, dentro del propio paquete PyQt5) y se la
       # indicamos a Qt explícitamente con un archivo qt.conf, que es el
       # mecanismo estándar de Qt para esto. Corre en los 3 sistemas.
-      # En Windows y macOS la carpeta del interprete (real o del venv) ya es
-      # escribible por el runner, asi que el enfoque simple en Python alcanza.
-      - name: Generar qt.conf con la ruta real de los plugins de Qt5 (Windows/macOS)
-        if: runner.os != 'Linux'
-        shell: bash
-        run: |
-          python -c "import os, sys, PyQt5; plugins_dir = os.path.join(os.path.dirname(PyQt5.__file__), 'Qt5', 'plugins'); print('Plugins reales de Qt5:', plugins_dir); assert os.path.isdir(plugins_dir), 'No existe: ' + plugins_dir; real_exe_dir = os.path.dirname(os.path.realpath(sys.executable)); print('Carpeta real del interprete (symlink resuelto):', real_exe_dir); qt_conf = os.path.join(real_exe_dir, 'qt.conf'); open(qt_conf, 'w').write('[Paths]\nPlugins = ' + plugins_dir.replace(os.sep, '/') + '\n'); print('qt.conf escrito en:', qt_conf); print(open(qt_conf).read()); qt_conf2 = os.path.join(os.path.dirname(sys.executable), 'qt.conf'); open(qt_conf2, 'w').write('[Paths]\nPlugins = ' + plugins_dir.replace(os.sep, '/') + '\n') if qt_conf2 != qt_conf else None"
-
-      # En Linux, el symlink del venv apunta al Python real de deadsnakes en
-      # /usr/bin, que solo root puede escribir. Calculamos las rutas con el
-      # Python del venv (que es el que tiene PyQt5 instalado) y escribimos
-      # el qt.conf con sudo.
-      - name: Generar qt.conf con la ruta real de los plugins de Qt5 (Linux)
-        if: runner.os == 'Linux'
+      # Qt intenta adivinar donde esta su propio qt.conf mirando la carpeta
+      # del ejecutable que lo invoca (resolviendo symlinks hasta el Python
+      # real del sistema, p.ej. /usr/bin en Linux), lo cual: (a) no es
+      # donde esta instalado PyQt5 de verdad y (b) en Linux ni siquiera es
+      # escribible sin sudo. En vez de pelear con esa heuristica, usamos
+      # QT_CONF_PATH (soportada desde Qt 5.15): le decimos a Qt
+      # EXPLICITAMENTE que archivo leer, sin que tenga que adivinar nada.
+      # Un solo paso para los 3 sistemas operativos.
+      - name: Generar qt.conf y apuntar QT_CONF_PATH a el
         shell: bash
         run: |
           PLUGINS_DIR=$(python -c "import os, PyQt5; print(os.path.join(os.path.dirname(PyQt5.__file__), 'Qt5', 'plugins'))")
@@ -118,15 +113,11 @@ jobs:
             echo "No existe: $PLUGINS_DIR"
             exit 1
           fi
-          REAL_EXE_DIR=$(python -c "import os, sys; print(os.path.dirname(os.path.realpath(sys.executable)))")
-          VENV_EXE_DIR=$(python -c "import os, sys; print(os.path.dirname(sys.executable))")
-          echo "Carpeta real del interprete (symlink resuelto): $REAL_EXE_DIR"
-          echo "Carpeta del interprete del venv: $VENV_EXE_DIR"
-          for DIR in "$REAL_EXE_DIR" "$VENV_EXE_DIR"; do
-            printf '[Paths]\nPlugins = %s\n' "$PLUGINS_DIR" | sudo tee "$DIR/qt.conf" > /dev/null
-            echo "qt.conf escrito en: $DIR/qt.conf"
-            cat "$DIR/qt.conf"
-          done
+          QTCONF_PATH="$GITHUB_WORKSPACE/qt.conf"
+          printf '[Paths]\nPlugins = %s\n' "$PLUGINS_DIR" > "$QTCONF_PATH"
+          echo "qt.conf escrito en: $QTCONF_PATH"
+          cat "$QTCONF_PATH"
+          echo "QT_CONF_PATH=$QTCONF_PATH" >> "$GITHUB_ENV"
 
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
