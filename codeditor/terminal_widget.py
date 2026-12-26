@@ -45,7 +45,7 @@ from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QPushButton, QSizePolicy,
 )
 from PyQt5.QtGui import QFont
-from PyQt5.QtCore import Qt, QProcess
+from PyQt5.QtCore import Qt, QProcess, QProcessEnvironment
 
 from .theme_manager import get_theme, DEFAULT_THEME
 
@@ -111,6 +111,60 @@ def _system_terminal_names():
     return _SYSTEM_TERMINALS_WINDOWS if _IS_WINDOWS else _SYSTEM_TERMINALS_LINUX
 
 
+def _subprocess_environment():
+    """El entorno a usar para lanzar un programa EXTERNO del sistema
+    (la terminal, o "open" en macOS) — nunca el entorno tal cual lo ve
+    Tyrannus.
+
+    Cuando Tyrannus corre como ejecutable portable (empaquetado con
+    PyInstaller), el propio arrancador de PyInstaller agrega su carpeta
+    "_internal" al principio de LD_LIBRARY_PATH (en Linux) o
+    DYLD_LIBRARY_PATH (en macOS), para que el ejecutable de Tyrannus
+    encuentre ahi sus propias librerias empaquetadas. El problema es que
+    esa variable de entorno la hereda CUALQUIER proceso que Tyrannus
+    lance despues (como la terminal del sistema) — y si esas librerias
+    empaquetadas son mas viejas que las que el programa externo necesita
+    (por ejemplo libstdc++ o libicu de una terminal moderna basada en
+    Qt6), ese programa externo falla al arrancar con errores de
+    "version `GLIBCXX_...' not found", aunque el sistema sí tenga una
+    version mas nueva instalada — el problema es que ni la ve, porque la
+    de Tyrannus se antepuso.
+
+    Por eso mismo, PyInstaller guarda el valor ORIGINAL de esas
+    variables (antes de tocarlas) en LD_LIBRARY_PATH_ORIG /
+    DYLD_LIBRARY_PATH_ORIG, pensado justo para este caso: un programa
+    que necesita lanzar un proceso externo con el entorno de
+    bibliotecas normal del sistema, no el suyo propio. Esta funcion
+    arma ese entorno "limpio" a partir del entorno del sistema.
+    Corriendo desde el codigo fuente (sin empaquetar) estas variables
+    _ORIG no existen y no se cambia nada."""
+    env = QProcessEnvironment.systemEnvironment()
+    for var, var_orig in (
+        ("LD_LIBRARY_PATH", "LD_LIBRARY_PATH_ORIG"),
+        ("DYLD_LIBRARY_PATH", "DYLD_LIBRARY_PATH_ORIG"),
+    ):
+        if env.contains(var_orig):
+            valor_original = env.value(var_orig)
+            if valor_original:
+                env.insert(var, valor_original)
+            else:
+                env.remove(var)
+    return env
+
+
+def _start_detached_clean(binario, args, cwd):
+    """Como QProcess.startDetached(binario, args, cwd), pero lanzando el
+    proceso con el entorno "limpio" de _subprocess_environment() en vez
+    del entorno (potencialmente contaminado por PyInstaller) de
+    Tyrannus. Devuelve True/False igual que el metodo estatico."""
+    proceso = QProcess()
+    proceso.setProgram(binario)
+    proceso.setArguments(args)
+    proceso.setWorkingDirectory(cwd)
+    proceso.setProcessEnvironment(_subprocess_environment())
+    return proceso.startDetached()
+
+
 def _launch_blank_terminal(cwd):
     """Abre una terminal del sistema vacía, parada en `cwd`. Devuelve el
     nombre del binario/app que se pudo abrir, o None si no se encontró
@@ -119,11 +173,11 @@ def _launch_blank_terminal(cwd):
         # `open -a Terminal <carpeta>` abre una ventana nueva de
         # Terminal.app ya parada ahí — no hace falta ningún binario de
         # terminal "genérico" como en Linux/Windows.
-        if QProcess.startDetached("open", ["-a", "Terminal", cwd], cwd):
+        if _start_detached_clean("open", ["-a", "Terminal", cwd], cwd):
             return "Terminal"
         return None
     for binario in _system_terminal_names():
-        if QProcess.startDetached(binario, [], cwd):
+        if _start_detached_clean(binario, [], cwd):
             return binario
     return None
 
@@ -136,12 +190,12 @@ def _launch_script_terminal(script_path, cwd):
         # macOS reconoce un archivo ".command" ejecutable como algo para
         # abrir directamente en una ventana nueva de Terminal.app — ni
         # siquiera hace falta pasarle argumentos de -e/--.
-        if QProcess.startDetached("open", ["-a", "Terminal", script_path], cwd):
+        if _start_detached_clean("open", ["-a", "Terminal", script_path], cwd):
             return "Terminal"
         return None
     for binario in _system_terminal_names():
         args = _run_args(binario, script_path)
-        if QProcess.startDetached(binario, args, cwd):
+        if _start_detached_clean(binario, args, cwd):
             return binario
     return None
 
