@@ -1,5 +1,9 @@
 # Tyrannus Code Editor
 
+<p align="center">
+  <img src="codeditor/assets/logo_full.png" alt="Tyrannus" width="400">
+</p>
+
 Editor de código propio, estilo Sublime Text, hecho en Python + PyQt5.
 
 ## Características
@@ -754,3 +758,23 @@ codeditor/
   límites de uso; si `codeditor/free_llm.py` falla con todos, revisa que el
   nombre del modelo siga vigente en el panel del proveedor y ajústalo ahí si
   hace falta (la lista está al principio del archivo).
+
+
+## Advertencias al abrir el ejecutable portable
+
+Los builds de `Tyrannus-windows` y `Tyrannus-macos` generados por GitHub
+Actions **no están firmados digitalmente** (firmar cuesta dinero: un
+certificado de code signing en Windows, o una cuenta de desarrollador
+Apple de 99 USD/año), así que la primera vez que los abras es normal que
+el sistema operativo muestre una advertencia:
+
+- **Windows (SmartScreen)**: aparece "Windows protegió su PC". Hacé clic
+  en **"Más información"** y luego en **"Ejecutar de todas formas"**.
+- **macOS (Gatekeeper)**: aparece que la app está "dañada" o que no se
+  puede abrir porque es de un desarrollador no identificado. Abrí
+  **Preferencias del Sistema → Privacidad y seguridad** y buscá el botón
+  **"Abrir de todas formas"** junto al mensaje sobre Tyrannus, o ejecutá
+  en una terminal: `xattr -cr Tyrannus.app` antes de abrirlo.
+
+Esto no significa que el ejecutable tenga un virus: es la advertencia
+estándar de ambos sistemas para cualquier programa sin firma digital.
