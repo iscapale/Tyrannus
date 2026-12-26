@@ -118,6 +118,21 @@ jobs:
           echo "qt.conf escrito en: $QTCONF_PATH"
           cat "$QTCONF_PATH"
           echo "QT_CONF_PATH=$QTCONF_PATH" >> "$GITHUB_ENV"
+          echo "TYRANNUS_QT5_PLUGINS_DIR=$PLUGINS_DIR" >> "$GITHUB_ENV"
+
+      # Confirmado en CI: en Linux, el hook de Qt de PyInstaller ignora tanto
+      # qt.conf como QT_CONF_PATH (probablemente por la version de Qt5 que
+      # trae empaquetada el wheel de PyQt5-Qt5 para esta plataforma) y sigue
+      # buscando los plugins, siempre, en "/usr/bin/plugins" sin importar
+      # nada mas. En vez de seguir peleando con su deteccion, directamente
+      # creamos ese symlink exacto para que apunte a la carpeta real.
+      - name: Enlazar /usr/bin/plugins a los plugins reales de Qt5 (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo mkdir -p /usr/bin
+          sudo ln -sfn "$TYRANNUS_QT5_PLUGINS_DIR" /usr/bin/plugins
+          ls -la /usr/bin/plugins
 
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
