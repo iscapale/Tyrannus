@@ -1,0 +1,22 @@
+PyQt5>=5.15
+jedi>=0.19
+Pygments>=2.17
+pyflakes>=3.0
+black>=24.0
+graphviz>=0.20
+debugpy>=1.8
+pytest>=7.0
+# El paquete 'graphviz' de Python necesita además el binario 'dot' del
+# sistema para poder dibujar el diagrama de flujo:
+#   sudo apt install graphviz
+#
+# Para usar IA real (gratuita, nunca de pago) en "Generar comentarios de
+# funciones" y en el traductor de lenguaje natural, NO hace falta instalar
+# ningún paquete adicional (codeditor/free_llm.py usa solo la librería
+# estándar de Python). Solo exporta la clave de UNO de estos proveedores
+# gratuitos antes de abrir el editor; ver la sección "IA gratuita" del
+# README.md para dónde conseguir cada una:
+#   export OPENROUTER_API_KEY="..."   # https://openrouter.ai/keys
+#   export GROQ_API_KEY="..."         # https://console.groq.com/keys
+#   export GEMINI_API_KEY="..."       # https://aistudio.google.com/apikey
+#   export HF_API_TOKEN="..."         # https://huggingface.co/settings/tokens
