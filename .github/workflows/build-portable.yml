@@ -61,7 +61,7 @@ jobs:
             echo "python3.11 no está, instalando desde deadsnakes..."
             sudo add-apt-repository -y ppa:deadsnakes/ppa
             sudo apt-get update
-            sudo apt-get install -y python3.11 python3.11-venv
+            sudo apt-get install -y python3.11 python3.11-venv libpython3.11
           fi
 
       # El Python por defecto ("python3") en Linux/macOS puede ser
