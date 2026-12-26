@@ -99,17 +99,7 @@ jobs:
       - name: Generar qt.conf con la ruta real de los plugins de Qt5
         shell: bash
         run: |
-          python -c "
-import os, sys, PyQt5
-plugins_dir = os.path.join(os.path.dirname(PyQt5.__file__), 'Qt5', 'plugins')
-print('Plugins reales de Qt5:', plugins_dir)
-assert os.path.isdir(plugins_dir), f'No existe: {plugins_dir}'
-qt_conf = os.path.join(os.path.dirname(sys.executable), 'qt.conf')
-with open(qt_conf, 'w') as f:
-    f.write('[Paths]\nPlugins = ' + plugins_dir.replace(os.sep, '/') + '\n')
-print('qt.conf escrito en:', qt_conf)
-print(open(qt_conf).read())
-"
+          python -c "import os, sys, PyQt5; plugins_dir = os.path.join(os.path.dirname(PyQt5.__file__), 'Qt5', 'plugins'); print('Plugins reales de Qt5:', plugins_dir); assert os.path.isdir(plugins_dir), 'No existe: ' + plugins_dir; qt_conf = os.path.join(os.path.dirname(sys.executable), 'qt.conf'); open(qt_conf, 'w').write('[Paths]\nPlugins = ' + plugins_dir.replace(os.sep, '/') + '\n'); print('qt.conf escrito en:', qt_conf); print(open(qt_conf).read())"
 
       - name: Compilar con PyInstaller
         run: pyinstaller --noconfirm Tyrannus.spec
