@@ -62,13 +62,26 @@ _IS_WINDOWS = sys.platform == "win32"
 
 # Emuladores de terminal a probar, en orden, hasta encontrar uno instalado.
 _SYSTEM_TERMINALS_LINUX = [
-    "x-terminal-emulator",  # alias estándar en Debian/Ubuntu/Mint
-    "mate-terminal",        # Linux Mint (edición MATE)
-    "gnome-terminal",       # Linux Mint (edición Cinnamon) / GNOME
-    "xfce4-terminal",       # Linux Mint (edición Xfce) / Xfce
-    "konsole",              # KDE
+    "x-terminal-emulator",  # alias estándar en Debian/Ubuntu/Mint/Kali:
+                            # ya apunta a la que el usuario configuró
+                            # como su terminal por defecto, así que si
+                            # existe es casi siempre la mejor opción.
+    "gnome-terminal",       # GNOME / Linux Mint (edición Cinnamon)
+    "konsole",              # KDE Plasma
+    "xfce4-terminal",       # Xfce / Linux Mint (edición Xfce)
+    "mate-terminal",        # MATE / Linux Mint (edición MATE)
+    "lxterminal",           # LXDE / LXQt
+    "deepin-terminal",      # Deepin / UOS
+    "terminator",
     "tilix",
-    "xterm",
+    "terminology",          # Enlightenment
+    "alacritty",
+    "kitty",
+    "sakura",
+    "xterm",                # casi siempre presente si hay X11 instalado
+    "uxterm",
+    "urxvt",
+    "rxvt",
 ]
 # En Windows no hay un "binario -e script" genérico: Windows Terminal
 # (wt.exe, el que trae Windows 11 y es instalable en 10) y el cmd.exe de
@@ -102,6 +115,12 @@ def _run_args(binario, script_path):
         return ["cmd", "/k", script_path]
     if binario == "gnome-terminal":
         return ["--", script_path]
+    if binario == "kitty":
+        # kitty no usa ninguna bandera para esto: el comando va directo
+        # como argumento.
+        return [script_path]
+    if binario == "deepin-terminal":
+        return ["-x", script_path]
     return ["-e", script_path]
 
 
@@ -118,37 +137,46 @@ def _subprocess_environment():
 
     Cuando Tyrannus corre como ejecutable portable (empaquetado con
     PyInstaller), el propio arrancador de PyInstaller agrega su carpeta
-    "_internal" al principio de LD_LIBRARY_PATH (en Linux) o
-    DYLD_LIBRARY_PATH (en macOS), para que el ejecutable de Tyrannus
-    encuentre ahi sus propias librerias empaquetadas. El problema es que
-    esa variable de entorno la hereda CUALQUIER proceso que Tyrannus
-    lance despues (como la terminal del sistema) — y si esas librerias
-    empaquetadas son mas viejas que las que el programa externo necesita
-    (por ejemplo libstdc++ o libicu de una terminal moderna basada en
-    Qt6), ese programa externo falla al arrancar con errores de
-    "version `GLIBCXX_...' not found", aunque el sistema sí tenga una
-    version mas nueva instalada — el problema es que ni la ve, porque la
-    de Tyrannus se antepuso.
+    de librerias empaquetadas ("_internal", expuesta en sys._MEIPASS) a
+    LD_LIBRARY_PATH (en Linux) o DYLD_LIBRARY_PATH (en macOS), para que
+    el ejecutable de Tyrannus encuentre ahi sus propias librerias. El
+    problema es que esa variable de entorno la hereda CUALQUIER proceso
+    que Tyrannus lance despues (como la terminal del sistema) — y si
+    esas librerias empaquetadas son mas viejas que las que el programa
+    externo necesita (por ejemplo libstdc++ o libicu de una terminal
+    moderna basada en Qt6), ese programa externo falla al arrancar con
+    errores de "version `GLIBCXX_...' not found", aunque el sistema sí
+    tenga una version mas nueva instalada — el problema es que ni la
+    ve, porque la de Tyrannus se antepuso.
 
-    Por eso mismo, PyInstaller guarda el valor ORIGINAL de esas
-    variables (antes de tocarlas) en LD_LIBRARY_PATH_ORIG /
-    DYLD_LIBRARY_PATH_ORIG, pensado justo para este caso: un programa
-    que necesita lanzar un proceso externo con el entorno de
-    bibliotecas normal del sistema, no el suyo propio. Esta funcion
-    arma ese entorno "limpio" a partir del entorno del sistema.
-    Corriendo desde el codigo fuente (sin empaquetar) estas variables
-    _ORIG no existen y no se cambia nada."""
+    Probamos primero restaurar esas variables desde LD_LIBRARY_PATH_ORIG
+    / DYLD_LIBRARY_PATH_ORIG, que es lo que la documentacion de
+    PyInstaller promete para este caso — pero en la practica, en un
+    build onedir como el de Tyrannus, esas variables _ORIG nunca llegan
+    a definirse (se confirmo inspeccionando /proc/<pid>/environ de un
+    Tyrannus corriendo: solo aparece LD_LIBRARY_PATH, apuntando
+    directo a _internal). Por eso esta funcion no depende de ninguna
+    variable _ORIG: en cambio, quita puntualmente de LD_LIBRARY_PATH /
+    DYLD_LIBRARY_PATH la entrada que sea exactamente la carpeta de
+    librerias empaquetadas de Tyrannus (sys._MEIPASS), dejando intacta
+    cualquier otra entrada que el usuario pueda tener en esas variables.
+    Corriendo desde el codigo fuente (sin empaquetar) sys._MEIPASS no
+    existe y no se cambia nada."""
     env = QProcessEnvironment.systemEnvironment()
-    for var, var_orig in (
-        ("LD_LIBRARY_PATH", "LD_LIBRARY_PATH_ORIG"),
-        ("DYLD_LIBRARY_PATH", "DYLD_LIBRARY_PATH_ORIG"),
-    ):
-        if env.contains(var_orig):
-            valor_original = env.value(var_orig)
-            if valor_original:
-                env.insert(var, valor_original)
-            else:
-                env.remove(var)
+    meipass = getattr(sys, "_MEIPASS", None)
+    meipass = os.path.normpath(meipass) if meipass else None
+
+    for var in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        if not env.contains(var) or not meipass:
+            continue
+        partes = [
+            p for p in env.value(var).split(os.pathsep)
+            if p and os.path.normpath(p) != meipass
+        ]
+        if partes:
+            env.insert(var, os.pathsep.join(partes))
+        else:
+            env.remove(var)
     return env
 
 
