@@ -12,10 +12,12 @@
 #    casi todas las distros Linux montan las memorias USB con la
 #    opción "noexec" por seguridad, lo que bloquea CUALQUIER ejecución
 #    desde ahí, tenga o no el bit +x. En ese caso, este script copia
-#    la carpeta entera a una carpeta de caché en el disco local
-#    (~/.cache/tyrannus-portable) y arranca desde ahí — solo vuelve a
-#    copiar si el contenido cambió (por ejemplo, tras actualizar la
-#    USB a una versión nueva), no en cada arranque.
+#    la carpeta entera a una carpeta temporal en /tmp y arranca desde
+#    ahí — solo vuelve a copiar si el contenido cambió (por ejemplo,
+#    tras actualizar la USB a una versión nueva), no en cada arranque.
+#    Se usa /tmp en vez de ~/.cache a propósito: en la mayoría de
+#    distros /tmp se limpia solo en cada reinicio, así que la copia no
+#    queda dando vueltas en el disco de forma permanente.
 #
 # 2) libxkbcommon empaquetada incompatible. En algunos entornos (se
 #    vio dentro de una VM de VirtualBox) la libxkbcommon que trae
@@ -46,7 +48,7 @@ can_exec_here() {
 RUN_DIR="$DIR"
 
 if ! can_exec_here; then
-    CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/tyrannus-portable"
+    CACHE_DIR="${TMPDIR:-/tmp}/tyrannus-portable-$(id -un 2>/dev/null || echo "$USER")"
     SRC_SIZE="$(du -sb "$DIR" 2>/dev/null | cut -f1)"
     MARKER="$CACHE_DIR/.source_size"
 
@@ -54,9 +56,10 @@ if ! can_exec_here; then
         echo "No se puede ejecutar directamente desde acá (probablemente" \
              "una memoria USB montada sin permiso de ejecución)." >&2
         echo "Copiando Tyrannus a $CACHE_DIR para poder arrancarlo" \
-             "(solo hace falta una vez por versión)..." >&2
+             "(solo hace falta una vez por versión; se borra solo en el" \
+             "próximo reinicio)..." >&2
         rm -rf "$CACHE_DIR"
-        mkdir -p "$CACHE_DIR"
+        mkdir -m 700 -p "$CACHE_DIR"
         cp -r "$DIR/." "$CACHE_DIR/"
         chmod +x "$CACHE_DIR/Tyrannus" "$CACHE_DIR/run.sh" 2>/dev/null || true
         echo "$SRC_SIZE" > "$MARKER"
